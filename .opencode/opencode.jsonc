@@ -4,9 +4,6 @@
     "superpowers@git+https://github.com/obra/superpowers.git",
     "opencode-skill-creator"
   ],
-  "enabled_providers": [
-    "beacon"
-  ],
   "mcp": {
     "servers": {
       "astro-docs": {
