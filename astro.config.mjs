@@ -31,6 +31,7 @@ export default defineConfig({
 					items: [
 						{ label: 'To Be or Not to Be', link: '/ai-era-arch/ai-era-architect' },
 						{ label: 'Self-Assessment', link: '/ai-era-arch/architect-assessment' },
+						{ label: 'Agent-Ready Enterprise Architecture', link: '/ai-era-arch/agent-ready-enterprise-architecture' },
 					],
 				},
 				{
