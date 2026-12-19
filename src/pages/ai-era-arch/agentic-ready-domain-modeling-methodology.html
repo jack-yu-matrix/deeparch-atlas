@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <title>Agentic-Ready DDD：基于分层本体的领域建模与 MCP 能力投影方法论</title>
+  <style>
+/* ==========================================================================
+   Capgemini-inspired visual language
+   - Ubuntu type, light display weights, generous whitespace
+   - Zodiak brand palette: Capgemini blue / navy, peacock + teal, orange
+   - 4px surfaces, soft editorial shadows, pill actions, em-dash labels
+   ========================================================================== */
+
+:root {
+  --cg-blue: #0058AB;
+  --cg-blue-mid: #1C4076;
+  --cg-blue-strong: #1D365A;
+  --cg-blue-deep: #121A38;
+  --cg-ink: #171A22;
+  --cg-ink-2: #595E6A;
+  --cg-ink-3: #6E7480;
+  --cg-line: #E9EDF3;
+  --cg-line-strong: #C7CCD3;
+  --cg-surface: #F8FAFC;
+  --cg-surface-2: #EFF0F4;
+  --cg-teal: #00D5D0;
+  --cg-peacock: #00AE9D;
+  --cg-orange: #F17817;
+  --cg-green: #1E5631;
+  --cg-red: #9E0029;
+  --radius: 4px;
+  --shadow-sm: 0 2px 10px rgba(18, 26, 56, 0.05);
+  --shadow-md: 0 16px 48px rgba(18, 26, 56, 0.08);
+  --shadow-lg: 0 25px 100px rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.32);
+  --font-sans: "Ubuntu", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --max: 1116px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: 0.24px;
+  color: var(--cg-ink);
+  background: #FFFFFF;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--cg-blue);
+  color: #FFFFFF;
+}
+
+a {
+  color: var(--cg-blue-strong);
+}
+
+strong {
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Top bar
+   -------------------------------------------------------------------------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--cg-line);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+}
+
+.topbar-inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 32px;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--cg-blue-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 12px 2px 12px 12px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #3573C0 0%, #0058AB 55%, #1D365A 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.brand-name {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  line-height: 1;
+}
+
+.brand-sub {
+  font-size: 14px;
+  font-weight: 300;
+  color: var(--cg-ink-3);
+  padding-left: 12px;
+  border-left: 1px solid var(--cg-line-strong);
+  line-height: 1.2;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 15px;
+}
+
+.nav-links a {
+  position: relative;
+  color: var(--cg-ink);
+  text-decoration: none;
+  padding: 6px 0;
+  transition: color 0.2s ease;
+}
+
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--cg-blue);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+
+.nav-links a:hover {
+  color: var(--cg-blue);
+}
+
+.nav-links a:hover::after {
+  transform: scaleX(1);
+}
+
+/* --------------------------------------------------------------------------
+   Hero
+   -------------------------------------------------------------------------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  color: #FFFFFF;
+  padding: 80px 32px 88px;
+  background:
+    radial-gradient(1100px 520px at 88% -12%, rgba(0, 213, 208, 0.30), transparent 62%),
+    radial-gradient(900px 560px at 74% 112%, rgba(241, 120, 23, 0.16), transparent 60%),
+    radial-gradient(1000px 660px at 108% 52%, rgba(53, 115, 192, 0.52), transparent 66%),
+    linear-gradient(118deg, #0A0F1C 0%, #0F1830 44%, #122138 100%);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.022) 0 1px,
+    transparent 1px 96px
+  );
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: var(--max);
+  margin: 0 auto;
+}
+
+.hero-card {
+  max-width: 900px;
+  background: linear-gradient(239deg, #0058AB 0%, #1C4076 100%);
+  border-radius: var(--radius);
+  padding: 56px 56px 52px;
+  box-shadow: var(--shadow-lg);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+  margin-bottom: 26px;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: var(--cg-teal);
+}
+
+.hero h1 {
+  font-size: 46px;
+  line-height: 1.24;
+  font-weight: 300;
+  letter-spacing: -0.2px;
+  margin-bottom: 22px;
+  color: #FFFFFF;
+}
+
+.hero p.lead {
+  font-size: 16.5px;
+  line-height: 1.85;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 760px;
+}
+
+.hero p.lead strong {
+  color: #FFFFFF;
+  font-weight: 500;
+}
+
+.hero .btn-pill {
+  margin-top: 30px;
+}
+
+.btn-pill.btn-pill-light {
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+.btn-pill.btn-pill-light:hover {
+  background: #FFFFFF;
+  color: var(--cg-blue-strong);
+  box-shadow: inset 0 0 0 1px #FFFFFF;
+}
+
+.hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 56px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.metric-item {
+  padding: 26px 36px 0 0;
+}
+
+.metric-item + .metric-item {
+  padding-left: 36px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.metric-item strong {
+  display: block;
+  font-size: 27px;
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: 0.2px;
+  color: #72E7D6;
+  margin-bottom: 6px;
+}
+
+.metric-item span {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.64);
+}
+
+/* --------------------------------------------------------------------------
+   Layout
+   -------------------------------------------------------------------------- */
+.container {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 92px 32px 112px;
+}
+
+section {
+  margin-bottom: 108px;
+  scroll-margin-top: 96px;
+}
+
+section:last-child {
+  margin-bottom: 0;
+}
+
+.section-header {
+  margin-bottom: 38px;
+}
+
+.section-tag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--cg-ink-3);
+  margin-bottom: 18px;
+}
+
+.section-tag::before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: var(--cg-line-strong);
+}
+
+.section-header h2 {
+  font-size: 38px;
+  line-height: 1.28;
+  font-weight: 300;
+  letter-spacing: -0.2px;
+  color: var(--cg-ink);
+  margin-bottom: 14px;
+}
+
+.section-header p {
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--cg-ink-2);
+  max-width: 860px;
+}
+
+.section-header p strong {
+  color: var(--cg-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Grids
+   -------------------------------------------------------------------------- */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* --------------------------------------------------------------------------
+   Cards
+   -------------------------------------------------------------------------- */
+.card {
+  position: relative;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid var(--cg-line);
+  border-radius: var(--radius);
+  padding: 32px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.25s ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.card-accent::before,
+.card-accent-cyan::before,
+.card-accent-navy::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.card-accent::before {
+  background: var(--cg-blue);
+}
+
+.card-accent-cyan::before {
+  background: var(--cg-teal);
+}
+
+.card-accent-navy::before {
+  background: var(--cg-blue-strong);
+}
+
+.card h3 {
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--cg-blue-strong);
+  margin-bottom: 12px;
+}
+
+.card p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--cg-ink-2);
+  margin-bottom: 14px;
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}
+
+.card ul {
+  list-style: none;
+  padding-left: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--cg-ink-2);
+}
+
+.card ul li {
+  position: relative;
+  padding-left: 18px;
+  margin-bottom: 7px;
+}
+
+.card ul li::before {
+  content: "–";
+  position: absolute;
+  left: 0;
+  color: var(--cg-blue);
+}
+
+/* --------------------------------------------------------------------------
+   Architecture flow
+   -------------------------------------------------------------------------- */
+.arch-diagram {
+  background: #FFFFFF;
+  border: 1px solid var(--cg-line);
+  border-radius: var(--radius);
+  padding: 40px 32px;
+  box-shadow: var(--shadow-sm);
+}
+
+.flow-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.flow-box {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: start;
+  border: 1px solid var(--cg-line);
+  border-radius: var(--radius);
+  padding: 22px 26px;
+  background: var(--cg-surface);
+}
+
+.flow-box.primary {
+  background: linear-gradient(200deg, #0058AB 0%, #1C4076 100%);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+.layer-badge {
+  display: inline-block;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  justify-self: start;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cg-surface-2);
+  border: 1px solid #DFE1EB;
+  color: var(--cg-blue-strong);
+  margin-top: 2px;
+}
+
+.flow-box.primary .layer-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+.flow-box h4 {
+  grid-column: 2;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--cg-blue-strong);
+  margin-bottom: 6px;
+}
+
+.flow-box.primary h4 {
+  color: #FFFFFF;
+}
+
+.flow-box p {
+  grid-column: 2;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--cg-ink-2);
+}
+
+.flow-box.primary p {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.flow-arrow {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Callout
+   -------------------------------------------------------------------------- */
+.callout {
+  margin-top: 28px;
+  padding: 24px 28px;
+  background: var(--cg-surface-2);
+  border-left: 3px solid var(--cg-blue);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--cg-ink);
+}
+
+.callout strong {
+  color: var(--cg-blue-strong);
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Tables
+   -------------------------------------------------------------------------- */
+.table-wrap {
+  overflow-x: auto;
+  background: #FFFFFF;
+  border: 1px solid var(--cg-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+thead {
+  background: var(--cg-surface);
+  color: var(--cg-ink);
+}
+
+th {
+  padding: 16px 20px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--cg-blue-strong);
+  border-bottom: 1px solid var(--cg-line-strong);
+  vertical-align: bottom;
+}
+
+td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--cg-line);
+  vertical-align: top;
+  line-height: 1.65;
+  color: var(--cg-ink-2);
+}
+
+td strong {
+  color: var(--cg-ink);
+  font-weight: 500;
+}
+
+tbody tr {
+  transition: background 0.15s ease;
+}
+
+tbody tr:hover {
+  background: #FBFCFE;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--cg-surface-2);
+  border: 1px solid #DFE1EB;
+  color: var(--cg-blue-strong);
+}
+
+.pill-green {
+  background: #EFF7F5;
+  border-color: #CDEDD5;
+  color: var(--cg-green);
+}
+
+.pill-amber {
+  background: #FFFCFA;
+  border-color: #FFE5D3;
+  color: #9F500D;
+}
+
+/* --------------------------------------------------------------------------
+   Inline code & code blocks
+   -------------------------------------------------------------------------- */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--cg-surface-2);
+  color: var(--cg-blue-strong);
+}
+
+.code-card {
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid #1D365A;
+  background: var(--cg-blue-deep);
+  color: #F1F4F7;
+}
+
+.code-card code {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  font-size: 11px;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #A6ACB5;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+pre {
+  padding: 20px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #E9EDF3;
+}
+
+.kw {
+  color: #72E7D6;
+}
+
+.str {
+  color: #8AD9A2;
+}
+
+.cmt {
+  color: #888F9A;
+}
+
+.prop {
+  color: #F9A464;
+}
+
+/* --------------------------------------------------------------------------
+   State machine chips
+   -------------------------------------------------------------------------- */
+.state-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 4px;
+  font-size: 14px;
+}
+
+.state-chip {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  background: #FFFFFF;
+  border: 1px solid var(--cg-line-strong);
+  color: var(--cg-blue-strong);
+}
+
+.state-chip.active {
+  background: var(--cg-blue);
+  border-color: var(--cg-blue);
+  color: #FFFFFF;
+}
+
+.state-chip.end {
+  background: #FBF2F3;
+  border-color: #FFCACA;
+  color: var(--cg-red);
+}
+
+.state-flow > span:not(.state-chip) {
+  color: var(--cg-line-strong);
+}
+
+/* --------------------------------------------------------------------------
+   Pill button
+   -------------------------------------------------------------------------- */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  color: var(--cg-blue-strong);
+  box-shadow: inset 0 0 0 1px var(--cg-blue-strong);
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-pill:hover {
+  background: var(--cg-blue-strong);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 1px var(--cg-blue-strong);
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+footer {
+  background: var(--cg-surface-2);
+  color: var(--cg-ink-2);
+  font-size: 13.5px;
+  padding: 56px 32px 28px;
+}
+
+.footer-inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding-bottom: 36px;
+  border-bottom: 1px solid var(--cg-line-strong);
+}
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--cg-blue-strong);
+}
+
+.footer-brand .brand-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.footer-links a {
+  color: var(--cg-ink-2);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: var(--cg-blue);
+}
+
+.footer-bottom {
+  max-width: var(--max);
+  margin: 22px auto 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--cg-ink-3);
+}
+
+.footer-bottom .btn-pill {
+  font-size: 12.5px;
+  padding: 6px 16px;
+}
+
+/* --------------------------------------------------------------------------
+   Focus states
+   -------------------------------------------------------------------------- */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--cg-blue);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .grid-3,
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    font-size: 36px;
+  }
+
+  .hero-card {
+    padding: 40px;
+  }
+
+  .section-header h2 {
+    font-size: 30px;
+  }
+
+  .hero-metrics {
+    grid-template-columns: 1fr;
+    border-top: 0;
+    margin-top: 40px;
+  }
+
+  .metric-item {
+    padding: 20px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .metric-item + .metric-item {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .brand-sub {
+    display: none;
+  }
+
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  .nav-links {
+    width: 100%;
+    gap: 18px;
+    font-size: 13.5px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links a {
+    white-space: nowrap;
+  }
+
+  .flow-row {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .flow-box {
+    grid-template-columns: 1fr;
+  }
+
+  .layer-badge {
+    grid-column: 1;
+    grid-row: auto;
+    margin: 0 0 10px;
+  }
+
+  .flow-box h4,
+  .flow-box p {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: 40px 20px 56px;
+  }
+
+  .hero-card {
+    padding: 30px 24px;
+  }
+
+  .hero h1 {
+    font-size: 28px;
+  }
+
+  .hero p.lead {
+    font-size: 15px;
+  }
+
+  .container {
+    padding: 56px 20px 72px;
+  }
+
+  section {
+    margin-bottom: 72px;
+  }
+
+  .section-header h2 {
+    font-size: 26px;
+  }
+
+  .card,
+  .arch-diagram {
+    padding: 24px;
+  }
+
+  th,
+  td {
+    padding: 12px 14px;
+  }
+
+  footer {
+    padding: 40px 20px 24px;
+  }
+}
+
+  </style>
+</head>
+<body id="top">
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="Agentic-Ready Architecture Blueprint">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Agentic-Ready</span>
+        <span class="brand-sub">Architecture Blueprint</span>
+      </a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#methodology">核心方法论</a>
+        <a href="#architecture">分层本体架构</a>
+        <a href="#mapping">事件风暴投影</a>
+        <a href="#example">订单聚合根示例</a>
+        <a href="#governance">治理与边界</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-card">
+        <span class="eyebrow">Enterprise AI &amp; Domain Engineering</span>
+        <h1>用一套 DDD 方法论与分层本体，<br />打造 Agentic-Ready 的领域语义底座</h1>
+        <p class="lead">
+          面向客户的领域发现只需一套 <strong>DDD / 事件风暴</strong> 方法论；后端通过 <strong>分层本体（DDD 元本体 → 领域模型本体 → Agent 能力本体）</strong> 进行形式化描述与投影，让同一套语义资产同时支撑 <strong>DDD 建模</strong>、<strong>领域语义校验</strong> 与 <strong>Agent-ready 的 MCP 能力描述</strong>。
+        </p>
+        <a class="btn-pill btn-pill-light" href="#methodology">开始阅读 <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric-item">
+          <strong>1 套发现方法</strong>
+          <span>DDD / 事件风暴统一客户梳理，无需导入两套方法论</span>
+        </div>
+        <div class="metric-item">
+          <strong>3 层本体架构</strong>
+          <span>元本体 → 领域模型本体 → Agent 能力本体，逐层投影</span>
+        </div>
+        <div class="metric-item">
+          <strong>3 重语义复用</strong>
+          <span>统一支撑软件设计建模、形式化校验与 MCP 能力契约</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+
+    <!-- Section 1: Core Methodology -->
+    <section id="methodology">
+      <div class="section-header">
+        <div class="section-tag">01 / Core Methodology</div>
+        <h2>核心方法论：一套语义，一举三得</h2>
+        <p>传统模式下，软件设计模型（UML/DDD）、业务规则文档与 AI 工具接口（MCP Schema）相互割裂。本方法论确立<strong>“本体管定义，DDD 管执行”</strong>的分工原则，将知识发现、形式化语义与能力暴露打通为一条工程流水线。</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card card-accent">
+          <h3>① 支撑 DDD 建模</h3>
+          <p>将通用语言、聚合根、实体、值对象、领域事件等设计构造型显式化、形式化，消除“口头共识”。</p>
+          <ul>
+            <li>作为统一语言之源（Single Source of Truth）</li>
+            <li>清晰区分“领域概念定义”与“软件设计角色”</li>
+            <li>支持结构骨架、事件类与测试的辅助生成</li>
+          </ul>
+        </div>
+        <div class="card card-accent-cyan">
+          <h3>② 支撑领域语义校验</h3>
+          <p>借助 OWL 描述逻辑与 SHACL 校验约束，让机器真正“理解”并确定性地验证领域不变量。</p>
+          <ul>
+            <li>推理机（Reasoner）检查概念一致性与冲突</li>
+            <li>约束基数、不相交性与必要充分条件</li>
+            <li>在运行时与变更时提供确定性校验闭环</li>
+          </ul>
+        </div>
+        <div class="card card-accent-navy">
+          <h3>③ 支撑 MCP 能力描述</h3>
+          <p>通过投影规则从领域模型派生出 Agent 视角的能力语义，直接驱动 Semantic MCP Server。</p>
+          <ul>
+            <li>覆盖五类语义：对象、关系、能力、约束、状态</li>
+            <li>将裸 API 升级为带前置条件与效果的领域能力</li>
+            <li>通过 Semantic Guardrail 降低工具调用幻觉</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>关键认知：</strong>DDD 解决的是<strong>“人与代码”</strong>之间的语义一致性；本体解决的是<strong>“人与机器（Agent）”</strong>之间的语义一致性。面向客户无需引入两套梳理方法论——<strong>事件风暴负责发现领域，扩展模板标注 Agent 契约，分层本体完成后端形式化与投影。</strong>
+      </div>
+    </section>
+
+    <!-- Section 2: Layered Ontology Architecture -->
+    <section id="architecture">
+      <div class="section-header">
+        <div class="section-tag">02 / Layered Ontology Architecture</div>
+        <h2>分层本体架构与投影链路</h2>
+        <p>一举三得并非把所有概念平铺进一个扁平本体，而是构建<strong>三层关联本体 + 一组投影规则</strong>。上层提供词汇与公理，下层按需实例化与暴露。</p>
+      </div>
+
+      <div class="arch-diagram">
+        <div class="flow-row">
+          <div class="flow-box">
+            <span class="layer-badge">Discovery</span>
+            <h4>DDD / 事件风暴</h4>
+            <p>发现事件、命令、聚合、策略、读模型与限界上下文；在命令便利贴上扩展 Agent 契约字段。</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box primary">
+            <span class="layer-badge">Layer 1</span>
+            <h4>DDD 元本体</h4>
+            <p>定义 AggregateRoot、Entity、ValueObject、Command、DomainEvent、Invariant 等构造型语义。</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box primary">
+            <span class="layer-badge">Layer 2</span>
+            <h4>领域模型本体</h4>
+            <p>实例化具体业务概念、关系与不变量（如 Order、OrderLine、Money 及基数约束）。</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box primary">
+            <span class="layer-badge">Layer 3</span>
+            <h4>Agent 能力本体</h4>
+            <p>经暴露决策与投影规则，补充工具名、幂等性、风险等级、前置状态与效果，形成能力契约。</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box">
+            <span class="layer-badge">Runtime</span>
+            <h4>Semantic MCP Server</h4>
+            <p>输出 MCP Tool Schema，由 Semantic Mapper 与 Guardrail 在运行时强制校验。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Mapping Table -->
+    <section id="mapping">
+      <div class="section-header">
+        <div class="section-tag">03 / Projection Rules</div>
+        <h2>从事件风暴到 Agent 能力本体的投影规则</h2>
+        <p>Agent 能力面是 DDD 领域模型的<strong>“投影 + 选择”</strong>，而非 1:1 全量照搬。下表定义了梳理产物如何无缝投影至分层本体与 MCP 接口。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>DDD / 事件风暴产物</th>
+              <th>L1/L2 本体角色</th>
+              <th>L3 Agent 能力本体投影</th>
+              <th>补充的 Agent 专属语义（薄层扩展）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>聚合根 / 实体</strong></td>
+              <td><span class="pill">ddd:AggregateRoot</span> / Class</td>
+              <td>可操作资源（Operable Resource）候选</td>
+              <td>是否对外暴露（内部实体如 OrderLine 默认不直接暴露）</td>
+            </tr>
+            <tr>
+              <td><strong>命令（Command）</strong></td>
+              <td><span class="pill">ddd:Command</span></td>
+              <td>能力 / 工具（Capability / MCP Tool）</td>
+              <td>工具名、输入 Schema、幂等性、风险等级、人工确认标记</td>
+            </tr>
+            <tr>
+              <td><strong>领域事件（Event）</strong></td>
+              <td><span class="pill">ddd:DomainEvent</span></td>
+              <td>效果 / 后置条件 / 状态迁移</td>
+              <td>显式化对象状态机与可观测输出</td>
+            </tr>
+            <tr>
+              <td><strong>策略 / 不变量（Policy）</strong></td>
+              <td><span class="pill">ddd:Invariant</span> / SHACL 约束</td>
+              <td>前置条件 / 守卫（Guardrail）</td>
+              <td>转为可求值的校验规则表达式</td>
+            </tr>
+            <tr>
+              <td><strong>读模型（Read Model）</strong></td>
+              <td><span class="pill">ddd:ReadModel</span></td>
+              <td>只读查询工具 / 输出结构</td>
+              <td>返回字段裁剪与脱敏语义</td>
+            </tr>
+            <tr>
+              <td><strong>参与者 / 角色（Actor）</strong></td>
+              <td><span class="pill">ddd:Actor</span></td>
+              <td>权限与调用边界约束</td>
+              <td>Agent 身份授权策略</td>
+            </tr>
+            <tr>
+              <td><strong>限界上下文（BC）</strong></td>
+              <td><span class="pill">ddd:BoundedContext</span></td>
+              <td>MCP Server / 工具命名空间边界</td>
+              <td>跨上下文统一资源命名规则</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Concrete Order Example -->
+    <section id="example">
+      <div class="section-header">
+        <div class="section-tag">04 / End-to-End Example</div>
+        <h2>端到端示例：订单聚合根（Order Aggregate Root）</h2>
+        <p>以电商“订单”为例，完整演示同一个业务对象如何在事件风暴、三层本体与最终 MCP Tool 契约中保持单一语义源与一致性。</p>
+      </div>
+
+      <!-- Step A: Event Storming Extended Card -->
+      <div class="card" style="margin-bottom: 24px;">
+        <h3>Step A：事件风暴扩展命令卡（面向客户的唯一梳理产物）</h3>
+        <p>不新增本体工作坊，仅在原有命令便利贴上增加 Agent 交互契约字段：</p>
+        <div class="table-wrap" style="box-shadow: none; margin-top: 12px;">
+          <table>
+            <tbody>
+              <tr>
+                <td width="22%"><strong>命令 / 目标资源</strong></td>
+                <td><code>CancelOrder</code> → 目标聚合根 <code>Order</code>（通过 <code>orderId</code> 引用）</td>
+                <td width="20%"><strong>暴露给 Agent</strong></td>
+                <td><span class="pill pill-green">是 → cancel_order</span></td>
+              </tr>
+              <tr>
+                <td><strong>前置状态 / 约束</strong></td>
+                <td>仅当 <code>status ∈ {CREATED, PENDING_PAYMENT}</code></td>
+                <td><strong>幂等性 / 风险</strong></td>
+                <td><span class="pill">幂等: 是</span> <span class="pill pill-amber">风险: 中（需确认）</span></td>
+              </tr>
+              <tr>
+                <td><strong>后置效果 / 事件</strong></td>
+                <td>状态变更为 <code>CANCELLED</code>，发布 <code>OrderCancelled</code> 事件</td>
+                <td><strong>允许调用角色</strong></td>
+                <td><code>Customer</code> / 授权 <code>SupportAgent</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="state-flow">
+          <span class="state-chip">CREATED</span>
+          <span>→</span>
+          <span class="state-chip active">PENDING_PAYMENT</span>
+          <span>→</span>
+          <span class="state-chip">PAID</span>
+          <span>→</span>
+          <span class="state-chip">SHIPPED</span>
+          <span style="margin-left: 8px; color: var(--cg-ink-3); font-size: 13px;">| 仅前两态允许 Cancel →</span>
+          <span class="state-chip end">CANCELLED</span>
+        </div>
+      </div>
+
+      <!-- Step B & C: Ontologies -->
+      <div class="grid-2">
+        <div class="card">
+          <h3>Step B：L1 元本体 + L2 领域模型本体（示意）</h3>
+          <p>用 DDD 元本体词汇实例化订单结构、不变量与基数约束，供推理机与 SHACL 校验：</p>
+          <div class="code-card">
+            <div class="code-header">
+              <span>order-domain-ontology.ttl</span>
+              <span>OWL / Turtle</span>
+            </div>
+            <pre><span class="cmt"># L1: DDD 元本体构造型 (Meta-Ontology)</span>
+<span class="kw">ddd:AggregateRoot</span>  <span class="prop">a</span> owl:Class .
+<span class="kw">ddd:Entity</span>         <span class="prop">a</span> owl:Class .
+<span class="kw">ddd:ValueObject</span>    <span class="prop">a</span> owl:Class .
+
+<span class="cmt"># L2: 订单领域模型本体 (Domain Ontology)</span>
+<span class="kw">:Order</span>      <span class="prop">a</span> <span class="kw">ddd:AggregateRoot</span> ;
+            <span class="prop">rdfs:subClassOf</span> [
+              <span class="prop">a</span> owl:Restriction ;
+              <span class="prop">owl:onProperty</span> :hasOrderLine ;
+              <span class="prop">owl:minQualifiedCardinality</span> <span class="str">"1"</span>^^xsd:nonNegativeInteger ;
+              <span class="prop">owl:onClass</span> :OrderLine
+            ] .
+
+<span class="kw">:OrderLine</span>  <span class="prop">a</span> <span class="kw">ddd:Entity</span> ;
+            <span class="prop">ddd:belongsToAggregate</span> :Order .
+
+<span class="kw">:Money</span>      <span class="prop">a</span> <span class="kw">ddd:ValueObject</span> .
+<span class="cmt"># 不变量: totalAmount = sum(OrderLine.subtotal)</span>
+<span class="cmt"># 边界约束: 外部聚合(如 Payment)仅允许通过 orderId 引用 Order</span></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Step C：L3 Agent 能力本体与 MCP Tool 投影</h3>
+          <p>通过暴露规则投影出面向 Agent 的能力契约，屏蔽内部 <code>OrderLine</code> 细节：</p>
+          <div class="code-card">
+            <div class="code-header">
+              <span>cancel_order.mcp-tool.json</span>
+              <span>MCP Schema</span>
+            </div>
+            <pre>{
+  <span class="prop">"name"</span>: <span class="str">"cancel_order"</span>,
+  <span class="prop">"description"</span>: <span class="str">"取消尚未支付的订单，释放相关预占资源。"</span>,
+  <span class="prop">"ontologyRef"</span>: <span class="str">"cap:Order/cancel_order"</span>,
+  <span class="prop">"inputSchema"</span>: {
+    <span class="prop">"type"</span>: <span class="str">"object"</span>,
+    <span class="prop">"required"</span>: [<span class="str">"orderId"</span>, <span class="str">"reason"</span>],
+    <span class="prop">"properties"</span>: {
+      <span class="prop">"orderId"</span>: { <span class="prop">"type"</span>: <span class="str">"string"</span>, <span class="prop">"x-ref"</span>: <span class="str">":Order.orderId"</span> },
+      <span class="prop">"reason"</span>:  { <span class="prop">"type"</span>: <span class="str">"string"</span> }
+    }
+  },
+  <span class="prop">"x-agent-contract"</span>: {
+    <span class="prop">"precondition"</span>: <span class="str">"status IN ('CREATED', 'PENDING_PAYMENT')"</span>,
+    <span class="prop">"effect"</span>:       <span class="str">"status = 'CANCELLED'; emit(OrderCancelled)"</span>,
+    <span class="prop">"idempotent"</span>:   <span class="kw">true</span>,
+    <span class="prop">"riskLevel"</span>:    <span class="str">"MEDIUM"</span>,
+    <span class="prop">"requiresConfirmation"</span>: <span class="kw">true</span>
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Governance & Boundaries -->
+    <section id="governance">
+      <div class="section-header">
+        <div class="section-tag">05 / Engineering Governance</div>
+        <h2>工程边界与运行时护栏</h2>
+        <p>清晰界定本体、DDD 与大语言模型（LLM）的职责边界，避免将本体误用为“另一套代码”。</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>本体管定义，DDD 管执行</h3>
+          <p>本体定义概念、约束、状态与能力契约；聚合边界的并发权衡、事务回滚、仓储加载及领域事件可靠投递，始终保留在 DDD 应用层与代码中。</p>
+        </div>
+        <div class="card">
+          <h3>Semantic MCP 双护栏</h3>
+          <p>在 MCP Server 内置 <strong>Semantic Mapper</strong>（将工具参数映射至本体对象）与 <strong>Semantic Guardrail</strong>（调用前基于当前状态与前置条件阻断非法请求）。</p>
+        </div>
+        <div class="card">
+          <h3>LLM 是翻译器，不是推理机</h3>
+          <p>变更传播遵循：<strong>改本体 → 推理机一致性校验 → 结构化 Diff → LLM 定向生成补丁 → 由本体不变量生成的测试验收</strong>，杜绝概率生成破坏语义保真。</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Agentic-Ready DDD</span>
+      </div>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="#methodology">核心方法论</a>
+        <a href="#architecture">分层本体架构</a>
+        <a href="#mapping">事件风暴投影</a>
+        <a href="#example">订单聚合根示例</a>
+        <a href="#governance">治理与边界</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <p>一套发现方法 · 三层形式本体 · 统一语义投影</p>
+      <a class="btn-pill" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+
+</body>
+</html>
